@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grave Radar — Multi-Cemetery Finder & Mapping Platform</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+    .brand span { font-size: 0.75rem; color: var(--accent); font-weight: 600; }
+    .sponsor-banner {
+      background: linear-gradient(90deg, #0c4a6e, #1e3a8a);
+      color: #e0f2fe;
+      text-align: center;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-bottom: 1px solid #0369a1;
+      display: none;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn:hover { background: var(--card-hover); }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-green { background: var(--green); color: #052e16; border-color: var(--green); }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: var(--red); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    nav.tabs {
+      display: flex;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    nav.tabs button {
+      flex: 1;
+      min-width: 90px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--muted);
+      padding: 12px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    nav.tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .staff-only { display: none !important; }
+    body.staff-unlocked .staff-only { display: inline-flex !important; }
+    body.staff-unlocked nav.tabs button.staff-only { display: block !important; }
+
+    main { flex: 1; max-width: 900px; width: 100%; margin: 0 auto; padding: 16px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 8px; color: var(--text); }
+    .card p.sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+
+    .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+    .grave-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .grave-info h3 { font-size: 1rem; color: var(--text); }
+    .grave-info .meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    #map { height: 340px; width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 10px; z-index: 1; }
+
+    .radar-box {
+      background: #0b1120;
+      border: 1px solid var(--accent-dark);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .radar-box.active { display: block; }
+    .radar-dist { font-size: 2.2rem; font-weight: 800; color: var(--green); margin: 6px 0; }
+    .compass-arrow {
+      font-size: 2.5rem;
+      display: inline-block;
+      transition: transform 0.2s ease-out;
+      color: var(--accent);
+    }
+
+    .qr-preview-box {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 320px;
+      margin: 16px auto;
+    }
+    .qr-preview-box h3 { font-size: 1.1rem; margin-bottom: 4px; color: #0f172a; }
+    .qr-preview-box p { font-size: 0.8rem; color: #475569; margin-bottom: 12px; }
+    #qrcode { display: flex; justify-content: center; margin: 10px 0; }
+
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; max-width: 380px; width: 100%;
+    }
+    .photo-thumb { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<div id="sponsorBanner" class="sponsor-banner"></div>
+
+<header>
+  <div class="brand">
+    <h1 id="headerTitle">Grave Radar</h1>
+    <span id="headerSubtitle">Cemetery Plot Finder & Walk-To GPS</span>
+  </div>
+  <div class="header-actions">
+    <span id="cloudStatus" class="status-pill">☁️ Cloud Synced</span>
+    <button id="staffBtn" class="btn btn-sm" onclick="toggleStaffModal()">🔒 Staff</button>
+  </div>
+</header>
+
+<nav class="tabs" id="mainTabs">
+  <button class="active" onclick="switchTab('find', this)">🔍 Find Grave</button>
+  <button class="staff-only" onclick="switchTab('log', this)">📍 Field Log</button>
+  <button class="staff-only" onclick="switchTab('transcribe', this)">📋 Transcribe</button>
+  <button class="staff-only" onclick="switchTab('cemeteries', this)">🏛️ Cemeteries & QR</button>
+</nav>
+
+<main>
+  <!-- TAB 1: PUBLIC VISITOR FINDER -->
+  <section id="tab-find" class="panel active">
+    <div id="radarBox" class="radar-box">
+      <div style="font-size:0.8rem; color:var(--accent); font-weight:700; text-transform:uppercase;">Walking Guidance Active</div>
+      <div id="radarTargetName" style="font-size:1.15rem; font-weight:700; margin-top:4px;"></div>
+      <div class="compass-arrow" id="compassArrow">⬆️</div>
+      <div class="radar-dist" id="radarDist">-- ft</div>
+      <div id="radarHint" style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Hold phone flat and walk forward</div>
+      <button class="btn btn-sm btn-danger" onclick="stopRadar()">Stop Guidance</button>
+    </div>
+
+    <div class="card">
+      <div id="cemeterySelectorWrap">
+        <label for="activeCemeterySelect">Select Cemetery</label>
+        <select id="activeCemeterySelect" onchange="onCemeteryDropdownChange()"></select>
+      </div>
+
+      <label for="searchInput">Search Loved One by Name, Section, or Plot</label>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="e.g., Smith, Miller, Section B..." oninput="renderGraves()" />
+        <button class="btn btn-primary" onclick="locateUserOnMap()">📍 Me</button>
+      </div>
+
+      <div id="gravesList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Interactive Cemetery Map</h2>
+      <p class="sub">Tap any pin to see plot details or start walking guidance directly to the headstone.</p>
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: STAFF FIELD LOGGING -->
+  <section id="tab-log" class="panel">
+    <div class="card">
+      <h2>📍 Log New Headstone Pin</h2>
+      <p class="sub">Stand directly in front of the headstone, capture high-accuracy GPS, snap a photo, and save to the cloud.</p>
+
+      <label for="logCemetery">Cemetery Name</label>
+      <input type="text" id="logCemetery" placeholder="e.g., Calvary Cemetery" />
+
+      <div class="row">
+        <div>
+          <label for="logName">Full Name on Stone *</label>
+          <input type="text" id="logName" placeholder="e.g., John A. Miller" />
+        </div>
+        <div>
+          <label for="logDates">Birth – Death Dates</label>
+          <input type="text" id="logDates" placeholder="e.g., 1924 – 2008" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="logSection">Section / Block</label>
+          <input type="text" id="logSection" placeholder="e.g., Section C" />
+        </div>
+        <div>
+          <label for="logPlot">Lot / Grave Number</label>
+          <input type="text" id="logPlot" placeholder="e.g., Lot 42, Grave 3" />
+        </div>
+      </div>
+
+      <label>GPS Coordinates (Stand at Stone)</label>
+      <div class="row">
+        <input type="text" id="logLat" placeholder="Latitude" readonly />
+        <input type="text" id="logLng" placeholder="Longitude" readonly />
+      </div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <button class="btn btn-primary" type="button" onclick="captureGPS()">📡 Capture High-Accuracy GPS</button>
+        <span id="gpsAccuracy" style="font-size:0.8rem; color:var(--muted);"></span>
+      </div>
+
+      <label for="logPhoto">Headstone Photo (Optional)</label>
+      <input type="file" id="logPhoto" accept="image/*" capture="environment" onchange="previewPhoto(event)" />
+      <img id="photoPreview" style="display:none; max-height:140px; border-radius:8px; margin-top:8px;" />
+
+      <label for="logNotes">Notes / Epitaph / Condition</label>
+      <textarea id="logNotes" rows="2" placeholder="e.g., Granite upright monument near oak tree, Veteran marker"></textarea>
+
+      <div style="margin-top:16px;">
+        <button class="btn btn-green" style="width:100%; justify-content:center; padding:12px;" onclick="saveGrave()">💾 Save Grave to Cloud Database</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BULK TRANSCRIBE / CSV IMPORT -->
+  <section id="tab-transcribe" class="panel">
+    <div class="card">
+      <h2>📋 Bulk Record Import (Ledger / CSV)</h2>
+      <p class="sub">Paste burial ledger rows below to upload multiple records at once. Format: <code>Name, Dates, Section, Plot, Latitude, Longitude</code> (one per line).</p>
+
+      <label for="bulkCemetery">Target Cemetery Name</label>
+      <input type="text" id="bulkCemetery" placeholder="e.g., Oak Ridge Cemetery" />
+
+      <label for="bulkText">Burial Records (One per line)</label>
+      <textarea id="bulkText" rows="6" placeholder="Mary E. Jones, 1931-2015, Sec A, Lot 12, 40.5187, -78.3947&#10;Robert T. Vance, 1919-1998, Sec A, Lot 14, 40.5188, -78.3949"></textarea>
+
+      <div style="margin-top:12px;">
+        <button class="btn btn-primary" onclick="importBulkRecords()">⬆️ Upload Batch to Cloud</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MULTI-CEMETERY PORTAL & QR CODE GENERATOR -->
+  <section id="tab-cemeteries" class="panel">
+    <div class="card">
+      <h2>🏛️ Cemetery Portal & QR Code Generator</h2>
+      <p class="sub">Create a dedicated, branded QR code and visitor link for any cemetery. When scanned, visitors see only that cemetery's graves.</p>
+
+      <label for="qrCemeteryName">Cemetery Name *</label>
+      <input type="text" id="qrCemeteryName" placeholder="e.g., Alto-Reste Park" oninput="updateQRGenerator()" />
+
+      <label for="qrSponsorText">Optional Local Sponsor Banner</label>
+      <input type="text" id="qrSponsorText" placeholder="e.g., Map Sponsored by Stevens Mortuary" oninput="updateQRGenerator()" />
+
+      <label for="generatedPortalUrl">Dedicated Cemetery Visitor Link</label>
+      <div class="search-bar">
+        <input type="text" id="generatedPortalUrl" readonly />
+        <button class="btn btn-primary" onclick="copyPortalUrl()">Copy</button>
+      </div>
+
+      <div class="qr-preview-box" id="qrCard">
+        <h3 id="qrCardTitle">Cemetery Name</h3>
+        <p>Scan with phone camera to find graves & walk to stones</p>
+        <div id="qrcode"></div>
+        <div id="qrCardSponsor" style="font-size:0.72rem; color:#0284c7; font-weight:600; margin-top:6px;"></div>
+      </div>
+
+      <div style="text-align:center;">
+        <button class="btn btn-green" onclick="downloadQRCode()">⬇️ Download Printable QR Code (PNG)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🔐 Staff Access PIN</h2>
+      <p class="sub">Change the PIN required to unlock Field Log, Transcribe, and QR settings on this device (default: 1234).</p>
+      <div class="search-bar">
+        <input type="password" id="newPinInput" placeholder="Enter new 4-digit PIN" maxlength="8" />
+        <button class="btn" onclick="updateStaffPin()">Update PIN</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- STAFF PIN MODAL -->
+<div id="pinModal" class="modal-backdrop">
+  <div class="modal">
+    <h2 style="margin-bottom:6px;">Staff & Caretaker Access</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">Enter your caretaker PIN to add graves, transcribe records, or generate cemetery QR codes.</p>
+    <input type="password" id="pinInput" placeholder="Enter PIN (default: 1234)" onkeyup="if(event.key==='Enter') verifyPin()" />
+    <div style="display:flex; gap:8px; margin-top:14px; justify-content:flex-end;">
+      <button class="btn" onclick="closePinModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="verifyPin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // SUPABASE CLOUD CONFIGURATION (PRE-WIRED)
+  // ==========================================
+  const SUPABASE_URL = "https://zjpvfemxritorqqaxezh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_4grLU6SmbOYQb4lWt59eEg_zkAbR9K1";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // App State
+  let allGraves = [];
+  let lockedCemetery = null;
+  let activeCemetery = "";
+  let map, markersLayer, userMarker;
+  let radarTarget = null;
+  let watchId = null;
+  let currentPhotoDataUrl = "";
+  let qrInstance = null;
+
+  // Initialize on load
+  window.addEventListener("DOMContentLoaded", async () => {
+    const params = new URLSearchParams(window.location.search);
+    const cemParam = params.get("cemetery");
+    const sponsorParam = params.get("sponsor");
+
+    if (cemParam) {
+      lockedCemetery = cemParam.trim();
+      activeCemetery = lockedCemetery;
+      document.getElementById("headerTitle").textContent = lockedCemetery;
+      document.getElementById("headerSubtitle").textContent = "Interactive Grave Finder & Walking Map";
+      document.getElementById("cemeterySelectorWrap").style.display = "none";
+      document.getElementById("logCemetery").value = lockedCemetery;
+      document.getElementById("bulkCemetery").value = lockedCemetery;
+      document.getElementById("qrCemeteryName").value = lockedCemetery;
+    }
+
+    if (sponsorParam) {
+      const banner = document.getElementById("sponsorBanner");
+      banner.textContent = sponsorParam.trim();
+      banner.style.display = "block";
+      document.getElementById("qrSponsorText").value = sponsorParam.trim();
+    }
+
+    initMap();
+    await loadGravesFromCloud();
+    updateQRGenerator();
+  });
+
+  function initMap() {
+    map = L.map("map").setView([40.5187, -78.3947], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 20,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+    markersLayer = L.layerGroup().addTo(map);
+  }
+
+  async function loadGravesFromCloud() {
+    const statusEl = document.getElementById("cloudStatus");
+    statusEl.textContent = "⏳ Syncing...";
+    try {
+      let query = sb.from("graves").select("*").order("created_at", { ascending: false });
+      if (lockedCemetery) {
+        query = query.ilike("cemetery", lockedCemetery);
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+
+      allGraves = data || [];
+      localStorage.setItem("grave_radar_cache", JSON.stringify(allGraves));
+      statusEl.textContent = `☁️ Cloud (${allGraves.length})`;
+    } catch (err) {
+      console.error("Cloud load error:", err);
+      const cached = localStorage.getItem("grave_radar_cache");
+      allGraves = cached ? JSON.parse(cached) : [];
+      statusEl.textContent = "⚠️ Offline Cache";
+    }
+
+    populateCemeteryDropdown();
+    renderGraves();
+  }
+
+  function populateCemeteryDropdown() {
+    if (lockedCemetery) return;
+    const select = document.getElementById("activeCemeterySelect");
+    const cemeteries = [...new Set(allGraves.map(g => (g.cemetery || "General Cemetery").trim()))].sort();
+
+    select.innerHTML = `<option value="">All Cemeteries (${allGraves.length} graves)</option>`;
+    cemeteries.forEach(c => {
+      const count = allGraves.filter(g => (g.cemetery || "").trim().toLowerCase() === c.toLowerCase()).length;
+      const opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = `${c} (${count})`;
+      select.appendChild(opt);
+    });
+
+    if (activeCemetery) select.value = activeCemetery;
+  }
+
+  function onCemeteryDropdownChange() {
+    activeCemetery = document.getElementById("activeCemeterySelect").value;
+    if (activeCemetery) {
+      document.getElementById("logCemetery").value = activeCemetery;
+      document.getElementById("bulkCemetery").value = activeCemetery;
+    }
+    renderGraves();
+  }
+
+  function renderGraves() {
+    const term = document.getElementById("searchInput").value.trim().toLowerCase();
+    const listEl = document.getElementById("gravesList");
+    markersLayer.clearLayers();
+
+    const filtered = allGraves.filter(g => {
+      if (lockedCemetery && (g.cemetery || "").toLowerCase() !== lockedCemetery.toLowerCase()) return false;
+      if (!lockedCemetery && activeCemetery && (g.cemetery || "").toLowerCase() !== activeCemetery.toLowerCase()) return false;
+      if (!term) return true;
+      const blob = `${g.name} ${g.dates} ${g.section} ${g.plot} ${g.notes} ${g.cemetery}`.toLowerCase();
+      return blob.includes(term);
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<p style="color:var(--muted); font-size:0.88rem; padding:10px 0;">No matching graves found. Try another name or log a new stone in Staff mode.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    const bounds = [];
+
+    filtered.forEach(g => {
+      const item = document.createElement("div");
+      item.className = "grave-item";
+      const hasCoords = typeof g.lat === "number" && typeof g.lng === "number" && !isNaN(g.lat);
+
+      item.innerHTML = `
+        <div style="display:flex; gap:10px; align-items:center;">
+          ${g.photo ? `<img src="${g.photo}" class="photo-thumb" alt="Headstone" />` : ""}
+          <div class="grave-info">
+            <h3>${escapeHtml(g.name)}</h3>
+            <div class="meta">
+              ${g.dates ? `<span>${escapeHtml(g.dates)}</span> &bull; ` : ""}
+              ${g.section ? `<span class="badge">${escapeHtml(g.section)}</span>` : ""}
+              ${g.plot ? `<span class="badge">${escapeHtml(g.plot)}</span>` : ""}
+            </div>
+            ${!lockedCemetery && g.cemetery ? `<div class="meta" style="color:var(--accent);">${escapeHtml(g.cemetery)}</div>` : ""}
+            ${g.notes ? `<div class="meta">${escapeHtml(g.notes)}</div>` : ""}
+          </div>
+        </div>
+        <div>
+          ${hasCoords ? `<button class="btn btn-sm btn-primary" onclick='startRadar(${JSON.stringify(g).replace(/'/g, "&apos;")})'>🧭 Walk</button>` : `<span style="font-size:0.75rem; color:var(--muted);">No GPS</span>`}
+        </div>
+      `;
+      listEl.appendChild(item);
+
+      if (hasCoords) {
+        const marker = L.marker([g.lat, g.lng]).addTo(markersLayer);
+        marker.bindPopup(`<b>${escapeHtml(g.name)}</b><br>${escapeHtml(g.section || "")} ${escapeHtml(g.plot || "")}`);
+        bounds.push([g.lat, g.lng]);
+      }
+    });
+
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 18 });
+    }
+  }
+
+  // Walking Guidance (Radar)
+  function startRadar(grave) {
+    radarTarget = grave;
+    document.getElementById("radarBox").classList.add("active");
+    document.getElementById("radarTargetName").textContent = `${grave.name} (${grave.section || ""} ${grave.plot || ""})`;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (map && grave.lat && grave.lng) {
+      map.setView([grave.lat, grave.lng], 19);
+    }
+
+    if ("geolocation" in navigator) {
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+      watchId = navigator.geolocation.watchPosition(pos => {
+        const uLat = pos.coords.latitude;
+        const uLng = pos.coords.longitude;
+        const distMeters = haversine(uLat, uLng, grave.lat, grave.lng);
+        const distFeet = Math.round(distMeters * 3.28084);
+        const bearing = calcBearing(uLat, uLng, grave.lat, grave.lng);
+
+        document.getElementById("radarDist").textContent = distFeet <= 8 ? "🎉 You've Arrived!" : `${distFeet} ft away`;
+        document.getElementById("compassArrow").style.transform = `rotate(${bearing}deg)`;
+
+        if (!userMarker) {
+          userMarker = L.circleMarker([uLat, uLng], { radius: 7, color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.9 }).addTo(map);
+        } else {
+          userMarker.setLatLng([uLat, uLng]);
+        }
+      }, err => {
+        document.getElementById("radarHint").textContent = "Enable Location/GPS permissions on your phone for live distance.";
+      }, { enableHighAccuracy: true, maximumAge: 1000 });
+    }
+  }
+
+  function stopRadar() {
+    radarTarget = null;
+    document.getElementById("radarBox").classList.remove("active");
+    if (watchId) navigator.geolocation.clearWatch(watchId);
+  }
+
+  function locateUserOnMap() {
+    if (!("geolocation" in navigator)) return alert("GPS not supported on this browser.");
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      map.setView([lat, lng], 18);
+      if (!userMarker) {
+        userMarker = L.circleMarker([lat, lng], { radius: 7, color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.9 }).addTo(map);
+      } else {
+        userMarker.setLatLng([lat, lng]);
+      }
+    }, () => alert("Unable to access GPS location."));
+  }
+
+  // Field Log Functions
+  function captureGPS() {
+    const accEl = document.getElementById("gpsAccuracy");
+    accEl.textContent = "Locking satellites...";
+    navigator.geolocation.getCurrentPosition(pos => {
+      document.getElementById("logLat").value = pos.coords.latitude.toFixed(7);
+      document.getElementById("logLng").value = pos.coords.longitude.toFixed(7);
+      const ft = Math.round(pos.coords.accuracy * 3.28084);
+      accEl.textContent = `Locked (±${ft} ft accuracy)`;
+    }, err => {
+      accEl.textContent = "GPS failed. Check location permissions.";
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  function previewPhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 600;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        currentPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        const prev = document.getElementById("photoPreview");
+        prev.src = currentPhotoDataUrl;
+        prev.style.display = "block";
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function saveGrave() {
+    const cemetery = document.getElementById("logCemetery").value.trim() || lockedCemetery || "General Cemetery";
+    const name = document.getElementById("logName").value.trim();
+    if (!name) return alert("Please enter the person's name on the headstone.");
+
+    const latVal = parseFloat(document.getElementById("logLat").value);
+    const lngVal = parseFloat(document.getElementById("logLng").value);
+
+    const record = {
+      id: "grv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      cemetery,
+      name,
+      dates: document.getElementById("logDates").value.trim(),
+      section: document.getElementById("logSection").value.trim(),
+      plot: document.getElementById("logPlot").value.trim(),
+      lat: isNaN(latVal) ? null : latVal,
+      lng: isNaN(lngVal) ? null : lngVal,
+      notes: document.getElementById("logNotes").value.trim(),
+      photo: currentPhotoDataUrl || ""
+    };
+
+    const { error } = await sb.from("graves").insert([record]);
+    if (error) {
+      alert("Error saving to cloud: " + error.message);
+      return;
+    }
+
+    alert("✅ Grave saved to cloud database!");
+    document.getElementById("logName").value = "";
+    document.getElementById("logDates").value = "";
+    document.getElementById("logPlot").value = "";
+    document.getElementById("logNotes").value = "";
+    document.getElementById("photoPreview").style.display = "none";
+    currentPhotoDataUrl = "";
+
+    await loadGravesFromCloud();
+    switchTab("find", document.querySelector("nav.tabs button"));
+  }
+
+  async function importBulkRecords() {
+    const cemetery = document.getElementById("bulkCemetery").value.trim() || lockedCemetery || "General Cemetery";
+    const raw = document.getElementById("bulkText").value.trim();
+    if (!raw) return alert("Paste at least one record line first.");
+
+    const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+    const rows = lines.map((line, idx) => {
+      const parts = line.split(",").map(p => p.trim());
+      const lat = parseFloat(parts[4]);
+      const lng = parseFloat(parts[5]);
+      return {
+        id: "blk_" + Date.now() + "_" + idx,
+        cemetery,
+        name: parts[0] || "Unknown",
+        dates: parts[1] || "",
+        section: parts[2] || "",
+        plot: parts[3] || "",
+        lat: isNaN(lat) ? null : lat,
+        lng: isNaN(lng) ? null : lng,
+        notes: "",
+        photo: ""
+      };
+    });
+
+    const { error } = await sb.from("graves").insert(rows);
+    if (error) return alert("Bulk upload failed: " + error.message);
+
+    alert(`✅ Uploaded ${rows.length} records to ${cemetery}!`);
+    document.getElementById("bulkText").value = "";
+    await loadGravesFromCloud();
+  }
+
+  // Multi-Cemetery QR Code Generator
+  function updateQRGenerator() {
+    const cemName = document.getElementById("qrCemeteryName").value.trim() || "Calvary Cemetery";
+    const sponsor = document.getElementById("qrSponsorText").value.trim();
+
+    const baseUrl = window.location.origin + window.location.pathname;
+    const urlObj = new URL(baseUrl);
+    urlObj.searchParams.set("cemetery", cemName);
+    if (sponsor) urlObj.searchParams.set("sponsor", sponsor);
+
+    const finalUrl = urlObj.toString();
+    document.getElementById("generatedPortalUrl").value = finalUrl;
+    document.getElementById("qrCardTitle").textContent = cemName;
+    document.getElementById("qrCardSponsor").textContent = sponsor;
+
+    const qrContainer = document.getElementById("qrcode");
+    qrContainer.innerHTML = "";
+    qrInstance = new QRCode(qrContainer, {
+      text: finalUrl,
+      width: 200,
+      height: 200,
+      colorDark: "#0f172a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  }
+
+  function copyPortalUrl() {
+    const input = document.getElementById("generatedPortalUrl");
+    input.select();
+    navigator.clipboard.writeText(input.value);
+    alert("Cemetery link copied!");
+  }
+
+  function downloadQRCode() {
+    const canvas = document.querySelector("#qrcode canvas");
+    if (!canvas) return alert("Generate a QR code first.");
+    const cemName = (document.getElementById("qrCemeteryName").value.trim() || "cemetery").replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    const link = document.createElement("a");
+    link.download = `${cemName}_qr_code.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
+  // Staff PIN Security
+  function getStaffPin() {
+    return localStorage.getItem("grave_radar_staff_pin") || "1234";
+  }
+
+  function toggleStaffModal() {
+    if (document.body.classList.contains("staff-unlocked")) {
+      document.body.classList.remove("staff-unlocked");
+      document.getElementById("staffBtn").textContent = "🔒 Staff";
+      switchTab("find", document.querySelector("nav.tabs button"));
+    } else {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinModal").classList.add("open");
+      document.getElementById("pinInput").focus();
+    }
+  }
+
+  function closePinModal() {
+    document.getElementById("pinModal").classList.remove("open");
+  }
+
+  function verifyPin() {
+    const entered = document.getElementById("pinInput").value.trim();
+    if (entered === getStaffPin()) {
+      document.body.classList.add("staff-unlocked");
+      document.getElementById("staffBtn").textContent = "🔓 Lock";
+      closePinModal();
+    } else {
+      alert("Incorrect PIN.");
+    }
+  }
+
+  function updateStaffPin() {
+    const next = document.getElementById("newPinInput").value.trim();
+    if (next.length < 4) return alert("PIN must be at least 4 digits.");
+    localStorage.setItem("grave_radar_staff_pin", next);
+    document.getElementById("newPinInput").value = "";
+    alert("✅ Staff PIN updated!");
+  }
+
+  // Navigation & Math Helpers
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabName).classList.add("active");
+    if (btnEl) btnEl.classList.add("active");
+    if (tabName === "find" && map) setTimeout(() => map.invalidateSize(), 150);
+  }
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371e3;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function calcBearing(lat1, lon1, lat2, lon2) {
+    const toRad = d => d * Math.PI / 180;
+    const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+</script>
+</body>
+</html>
