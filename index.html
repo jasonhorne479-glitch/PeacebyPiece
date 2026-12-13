@@ -1027,7 +1027,8 @@
         alert("Please enter a Cemetery Name and at least one burial line.");
         return;
       }
-      var lines = raw.split(/?
+      var lines = raw.split(/
+?
 /).map(function(l) { return l.trim(); }).filter(Boolean);
       var records = lines.map(function(line, idx) {
         var parts = line.split("|").map(function(p) { return p.trim(); });
