@@ -1061,7 +1061,8 @@
           return;
         }
 
-        const lines = raw.split(/?
+        const lines = raw.split(/
+?
 /).map((l) => l.trim()).filter(Boolean);
         const records = lines.map((line, idx) => {
           const parts = line.split("|").map((p) => p.trim());
