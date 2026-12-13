@@ -332,7 +332,8 @@ function saveOne(){
 function saveBulk(){
   var cem=$("bCem").value.trim(),raw=$("bLines").value.trim();
   if(!cem||!raw)return alert("Enter Cemetery and lines");
-  var lines=raw.split(/?
+  var lines=raw.split(/
+?
 /),recs=[];
   for(var i=0;i<lines.length;i++){
     if(!lines[i].trim())continue;
