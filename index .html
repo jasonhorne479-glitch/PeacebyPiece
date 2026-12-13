@@ -315,7 +315,8 @@ async function saveOne(){
 async function saveBulk(){
   var cem=$("bCem").value.trim(),raw=$("bLines").value.trim();
   if(!cem||!raw)return alert("Enter Cemetery and lines");
-  var recs=raw.split(/?
+  var recs=raw.split(/
+?
 /).filter(Boolean).map(function(l,i){var p=l.split("|").map(function(x){return x.trim()});return{id:"gr_"+Date.now()+"_"+i,cemetery:cem,region:$("bReg").value.trim()||null,name:p[0]||"Unknown",dates:p[1]||"",section:p[2]||"",plot:p[3]||"",lat:parseFloat(p[4])||null,lng:parseFloat(p[5])||null,notes:"",photo:null}});
   var b=$("bulkBtn");b.disabled=true;
   try{
