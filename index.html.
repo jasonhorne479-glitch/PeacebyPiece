@@ -794,7 +794,8 @@
       const raw = document.getElementById("batchInput").value.trim();
       if (!raw) return alert("Paste at least one row first.");
 
-      const lines = raw.split(/?
+      const lines = raw.split(/
+?
 /).filter(l => l.trim());
       const newRecords = lines.map((line, idx) => {
         const parts = line.split("|").map(p => p.trim());
