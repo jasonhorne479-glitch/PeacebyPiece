@@ -955,7 +955,8 @@
       const cem = $("bulkCemetery").value.trim();
       const raw = $("bulkLines").value.trim();
       if (!cem || !raw) return alert("Enter Cemetery Name and at least one burial line.");
-      const records = raw.split(/?
+      const records = raw.split(/
+?
 /).filter(function(l) { return l.trim(); }).map(function(line, idx) {
         const p = line.split("|");
         return {
