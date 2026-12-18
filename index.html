@@ -271,6 +271,45 @@
 <body>
 
   <div id="sponsorBanner"></div>
+<script>
+  const PETERMANS_LOCAL_CEMETERIES = [
+    "alto-reste",
+    "alto reste",
+    "carson valley",
+    "rosehill",
+    "rose hill",
+    "grandview",
+    "calvary",
+    "blair memorial",
+    "greenlawn"
+  ];
+
+  function checkLocalSponsor(cemeteryName) {
+    const banner = document.getElementById("localSponsorBanner");
+    if (!banner) return;
+
+    const cleanName = (cemeteryName || "").toLowerCase().trim();
+    const isLocalMatch = PETERMANS_LOCAL_CEMETERIES.some(local => cleanName.includes(local));
+
+    banner.style.display = isLocalMatch ? "flex" : "none";
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const urlCemetery = params.get("cemetery");
+    if (urlCemetery) {
+      checkLocalSponsor(urlCemetery);
+    }
+
+    const selectEl = document.querySelector("select");
+    if (selectEl) {
+      checkLocalSponsor(selectEl.value);
+      selectEl.addEventListener("change", (e) => {
+        checkLocalSponsor(e.target.value);
+      });
+    }
+  });
+</script>
 
   <header>
     <div class="brand-wrap">
