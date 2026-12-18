@@ -1076,42 +1076,7 @@
     initMap();
     loadGraves();
   
-  const PETERMANS_LOCAL_CEMETERIES = [
-    "alto-reste",
-    "alto reste",
-    "carson valley",
-    "rosehill",
-    "rose hill",
-    "grandview",
-    "calvary",
-    "blair memorial",
-    "greenlawn"
-  ];
-
-  function checkLocalSponsor(cemeteryName) {
-    const banner = document.getElementById("localSponsorBanner");
-    if (!banner) return;
-    const cleanName = (cemeteryName || "").toLowerCase().trim();
-    const isLocalMatch = PETERMANS_LOCAL_CEMETERIES.some(local => cleanName.includes(local));
-    banner.style.display = isLocalMatch ? "flex" : "none";
-  }
-
-  function scanActiveCemetery() {
-    const params = new URLSearchParams(window.location.search);
-    const urlCemetery = params.get("cemetery");
-    if (urlCemetery) {
-      checkLocalSponsor(urlCemetery);
-      return;
-    }
-
-    const selectEl = document.querySelector("select");
-    if (selectEl && selectEl.selectedIndex >= 0) {
-      const selectedLabel = selectEl.options[selectEl.selectedIndex].text || selectEl.value;
-      checkLocalSponsor(selectedLabel);
-    }
-  }
-
-  setInterval(scanActiveCemetery, 1000);
+ 
 </script>
 
 </body>
