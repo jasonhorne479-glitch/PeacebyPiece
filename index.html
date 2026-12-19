@@ -6,6 +6,20 @@
   <title>Grave Radar — Multi-Cemetery Plot Finder &amp; Walk-To GPS</title>
   <link rel="icon" type="image/jpeg" href="logo1.jpg?v=2">
   <link rel="apple-touch-icon" href="logo1.jpg?v=2">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grave Radar – Multi-Cemetery Plot &amp; Walk-To GPS</title>
+  <link rel="icon" type="image/jpeg" href="logo1.jpg?v=2">
+  <link rel="apple-touch-icon" href="logo1.jpg?v=2">
+  
+  <!-- PASTE THESE NEW LINES HERE -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="stylesheet" href="https://unpkg.com" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
   <style>
@@ -1528,6 +1542,22 @@
     tributeObserver.observe(document.body, { childList: true, subtree: true });
   });
 </script>
+1543    });
+1544  </script>
+1545  <script>
+        async function keepScreenAwake() {
+          try {
+            if ('wakeLock' in navigator) {
+              await navigator.wakeLock.request('screen');
+            }
+          } catch (err) {
+            console.log('Wake lock error:', err);
+          }
+        }
+        document.addEventListener('click', keepScreenAwake, { once: true });
+      </script>
+1546  </body>
+1547  </html>
 
 </body>
 </html>
