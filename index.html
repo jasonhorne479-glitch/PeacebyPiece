@@ -1236,47 +1236,6 @@ loadStaffGateStats();
 
     initMap();
     loadGraves();
-const GATE_API_BASE = "https://counterapi.dev";
-const TRACKED_GATES = [
-  { cem: "Alto-Reste", gate: "Cemetery QR", key: "alto-reste-cemetery-qr" },
-  { cem: "Alto-Reste", gate: "Main Gate", key: "alto-reste-main-gate" },
-  { cem: "Alto-Reste", gate: "Veterans Section", key: "alto-reste-veterans-section" },
-  { cem: "Carson Valley", gate: "Cemetery QR", key: "carson-valley-cemetery-qr" }
-];
-
-// 1. Automatically record +1 scan when opened from a cemetery QR link
-(function recordQrScan() {
-  if (!LOCKED_CEMETERY) return;
-  const gateParam = (params.get("gate") || "Cemetery QR").trim();
-  const slug = (LOCKED_CEMETERY + "-" + gateParam).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  fetch(`${GATE_API_BASE}/${slug}/up`).catch(() => {});
-})();
-
-// 2. Load & display live scan counts in the Staff Portal
-async function loadStaffGateStats() {
-  const box = $("gateStatsList");
-  if (!box) return;
-  box.innerHTML = "Refreshing scan counts...";
-  let html = "";
-  for (const item of TRACKED_GATES) {
-    let count = 0;
-    try {
-      const res = await fetch(`${GATE_API_BASE}/${item.key}`);
-      if (res.ok) {
-        const data = await res.json();
-        count = data.count || 0;
-      }
-    } catch (e) {}
-    html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #e2e8f0;">
-      <span><strong>${item.cem}</strong> — ${item.gate}</span>
-      <span style="font-weight:700; color:#15803d;">${count} scan${count === 1 ? "" : "s"}</span>
-    </div>`;
-  }
-  box.innerHTML = html;
-}
-
-// Load stats automatically on page open
-setTimeout(loadStaffGateStats, 800);
 
  
 </script>
