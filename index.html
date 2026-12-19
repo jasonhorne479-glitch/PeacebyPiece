@@ -332,7 +332,66 @@
         checkLocalSponsor(e.target.value);
       });
     }
+  });  // === PER-GATE QR SCAN COUNTER & STAFF SCOREBOARD ===
+  const TRACKED_GATES = [
+    { cemetery: "Alto-Reste", gate: "main-gate", label: "Alto-Reste — Main Gate" },
+    { cemetery: "Alto-Reste", gate: "veterans-gate", label: "Alto-Reste — Veterans Section" },
+    { cemetery: "Carson-Valley", gate: "entrance-1", label: "Carson Valley — Main Entrance" }
+  ];
+
+  async function logGateQrScan() {
+    const params = new URLSearchParams(window.location.search);
+    const cemetery = params.get("cemetery");
+    const gate = params.get("gate");
+    if (!cemetery && !gate) return;
+
+    const cleanKey = `${cemetery || "general"}-${gate || "qr"}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-");
+
+    // Prevent double-counting if the same visitor refreshes their phone
+    const sessionFlag = `gr_scanned_${cleanKey}`;
+    if (sessionStorage.getItem(sessionFlag)) return;
+    sessionStorage.setItem(sessionFlag, "1");
+
+    try {
+      await fetch(`https://counterapi.dev{cleanKey}/up`);
+    } catch (e) {}
+  }
+
+  async function loadStaffGateStats() {
+    const box = document.getElementById("gateStatsList");
+    if (!box) return;
+    box.innerHTML = "Loading gate scan counts...";
+
+    let html = "";
+    for (const item of TRACKED_GATES) {
+      const cleanKey = `${item.cemetery}-${item.gate}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-");
+      try {
+        const res = await fetch(`https://counterapi.dev{cleanKey}`);
+        const data = await res.json();
+        const count = data.count || 0;
+        html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+          <span>${item.label}</span>
+          <strong style="color:#38bdf8;">${count} scans</strong>
+        </div>`;
+      } catch (e) {
+        html += `<div style="display:flex; justify-content:space-between; padding:6px 0;">
+          <span>${item.label}</span>
+          <span>0 scans</span>
+        </div>`;
+      }
+    }
+    box.innerHTML = html;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    logGateQrScan();
+    setTimeout(loadStaffGateStats, 1500);
   });
+
 </script>
 <!-- Local Sponsor Inline Banner -->
 <div id="localSponsorBanner" style="display: none; background: #fdfaf2; border: 1px solid #e5d5a8; border-left: 4px solid #1f4d36; border-radius: 10px; padding: 10px 14px; margin: 10px auto; max-width: 960px; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
@@ -495,6 +554,13 @@
           </div>
         </div>
       </div>
+    <div class="card" style="margin-top: 14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:1rem;">📊 Live Gate QR Scan Counter</h3>
+        <button type="button" onclick="loadStaffGateStats()" style="padding:4px 10px; font-size:0.78rem; border-radius:6px; cursor:pointer;">Refresh</button>
+      </div>
+      <div id="gateStatsList" style="font-size:0.88rem;">Loading...</div>
+    </div>
 
       <div class="card">
         <h2>🔐 Change Caretaker PIN</h2>
