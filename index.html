@@ -357,76 +357,6 @@
     { cemetery: "Grandview", gate: "qr", label: "Grandview — Cemetery QR" }
   ];
 
-
- const QR_SB_URL = "https://supabase.co";
-
-async function logGateQrScan() {
-
-  if (typeof SUPABASE_KEY === "undefined") return;
-  const params = new URLSearchParams(window.location.search);
-  const cemetery = params.get("cemetery");
-  const gate = params.get("gate");
-  if (!cemetery && !gate) return;
-
-  const cleanKey = `${cemetery || "general"}-${gate || "qr"}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-");
-
-  const sessionFlag = `gr_scanned_${cleanKey}`;
-  if (sessionStorage.getItem(sessionFlag)) return;
-  sessionStorage.setItem(sessionFlag, "1");
-
-  try {
-    await fetch(QR_SB_URL, {
-      method: "POST",
-      headers: {
-        "apikey": SUPABASE_KEY,
-        "Content-Type": "application/json",
-        "Prefer": "return=minimal"
-      },
-      body: JSON.stringify({ gate_key: cleanKey })
-    });
-  } catch (e) {}
-}
-
-async function loadStaffGateStats() {
-
-  const box = document.getElementById("gateStatsList");
-  if (!box || typeof SUPABASE_KEY === "undefined") return;
-  box.innerHTML = "Loading gate scan counts...";
-
-  try {
-    const res = await fetch(`${QR_SB_URL}?select=gate_key`, {
-      headers: {
-        "apikey": SUPABASE_KEY
-      }
-    });
-    const rows = res.ok ? await res.json() : [];
-    const counts = {};
-    rows.forEach(r => { counts[r.gate_key] = (counts[r.gate_key] || 0) + 1; });
-
-    let html = "";
-    for (const item of TRACKED_GATES) {
-      const cleanKey = `${item.cemetery}-${item.gate}`
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-");
-      const count = counts[cleanKey] || 0;
-      html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
-        <span>${item.label}</span>
-        <strong style="color:#38bdf8;">${count} scan${count === 1 ? "" : "s"}</strong>
-      </div>`;
-    }
-    box.innerHTML = html;
-  } catch (e) {
-    box.innerHTML = "Unable to load scan counts.";
-  }
- 
-
-  window.addEventListener("DOMContentLoaded", () => {
-    logGateQrScan();
-    setTimeout(loadStaffGateStats, 1500);
-  });
-
 </script>
 <!-- Local Sponsor Inline Banner -->
 <div id="localSponsorBanner" style="display: none; background: #fdfaf2; border: 1px solid #e5d5a8; border-left: 4px solid #1f4d36; border-radius: 10px; padding: 10px 14px; margin: 10px auto; max-width: 960px; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
@@ -711,6 +641,66 @@ async function loadStaffGateStats() {
     const params = new URLSearchParams(window.location.search);
     const LOCKED_CEMETERY = (params.get("cemetery") || "").trim();
     const URL_SPONSOR = (params.get("sponsor") || "").trim();
+const QR_SB_URL = SUPABASE_URL + "/rest/v1/qr_scans";
+
+async function logGateQrScan() {
+  const cemetery = params.get("cemetery");
+  const gate = params.get("gate");
+  if (!cemetery && !gate) return;
+
+  const cleanKey = `${cemetery || "general"}-${gate || "qr"}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+
+  const sessionFlag = `gr_scanned_${cleanKey}`;
+  if (sessionStorage.getItem(sessionFlag)) return;
+  sessionStorage.setItem(sessionFlag, "1");
+
+  try {
+    await fetch(QR_SB_URL, {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({ gate_key: cleanKey })
+    });
+  } catch (e) {}
+}
+
+async function loadStaffGateStats() {
+  const box = document.getElementById("gateStatsList");
+  if (!box) return;
+  box.innerHTML = "Loading gate scan counts...";
+
+  try {
+    const res = await fetch(`${QR_SB_URL}?select=gate_key`, {
+      headers: { "apikey": SUPABASE_KEY }
+    });
+    const rows = res.ok ? await res.json() : [];
+    const counts = {};
+    rows.forEach(r => { counts[r.gate_key] = (counts[r.gate_key] || 0) + 1; });
+
+    let html = "";
+    for (const item of TRACKED_GATES) {
+      const cleanKey = `${item.cemetery}-${item.gate}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-");
+      const count = counts[cleanKey] || 0;
+      html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
+        <span>${item.label}</span>
+        <strong style="color:#38bdf8;">${count} scan${count === 1 ? "" : "s"}</strong>
+      </div>`;
+    }
+    box.innerHTML = html;
+  } catch (e) {
+    box.innerHTML = "Unable to load scan counts.";
+  }
+}
+
+logGateQrScan();
+loadStaffGateStats();
 
     let graves = [];
     let isStaff = false;
