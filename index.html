@@ -355,7 +355,9 @@
     sessionStorage.setItem(sessionFlag, "1");
 
     try {
-      await fetch(`https://counterapi.dev{cleanKey}/up`);
+      await fetch("https://counterapi.dev" + cleanKey + "/up");
+
+
     } catch (e) {}
   }
 
@@ -369,8 +371,10 @@
       const cleanKey = `${item.cemetery}-${item.gate}`
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-");
-      try {
-        const res = await fetch(`https://counterapi.dev{cleanKey}`);
+      
+     try {  
+        const res = await fetch("https://api." + "counterapi.dev/v1/graveradar/" + cleanKey);
+
         const data = await res.json();
         const count = data.count || 0;
         html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
