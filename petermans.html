@@ -274,7 +274,27 @@
         <p>Proudly helping local families honor their loved ones with fresh cemetery bouquets, seasonal arrangements &amp; sympathy tributes.</p>
       </div>
 
-      <div class="content">
+      <div class="content"><div id="selectedGraveBanner" style="display:none; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:12px; padding:12px; margin:14px 0; text-align:left; color:#065f46;">
+  <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">📍 Selected Grave for Delivery</div>
+  <div id="selectedGraveText" style="font-size:14px; font-weight:600; margin:4px 0 8px;"></div>
+  <button type="button" onclick="copyGraveForOrder()" style="background:#047857; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:13px; font-weight:600; cursor:pointer;">
+    Copy Name &amp; Plot for Order Notes
+  </button>
+</div>
+
+<script>
+  const urlParams = new URLSearchParams(window.location.search);
+  const graveDetails = urlParams.get("grave") || sessionStorage.getItem("graveradar_delivery_grave");
+  if (graveDetails) {
+    document.getElementById("selectedGraveBanner").style.display = "block";
+    document.getElementById("selectedGraveText").innerText = graveDetails;
+  }
+  function copyGraveForOrder() {
+    navigator.clipboard.writeText(graveDetails);
+    alert("Copied! Paste this into Peterman's delivery notes at checkout.");
+  }
+</script>
+
         <div class="promo-box">
           <div class="promo-title">Grave Radar Visitor Appreciation</div>
           <div class="promo-text">Mention or enter code below for <strong>10% Off</strong> cemetery &amp; memorial arrangements:</div>
