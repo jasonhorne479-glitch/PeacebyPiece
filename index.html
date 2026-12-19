@@ -361,6 +361,7 @@
  const QR_SB_URL = "https://supabase.co";
 
 async function logGateQrScan() {
+
   if (typeof SUPABASE_KEY === "undefined") return;
   const params = new URLSearchParams(window.location.search);
   const cemetery = params.get("cemetery");
@@ -389,6 +390,7 @@ async function logGateQrScan() {
 }
 
 async function loadStaffGateStats() {
+
   const box = document.getElementById("gateStatsList");
   if (!box || typeof SUPABASE_KEY === "undefined") return;
   box.innerHTML = "Loading gate scan counts...";
@@ -418,7 +420,6 @@ async function loadStaffGateStats() {
   } catch (e) {
     box.innerHTML = "Unable to load scan counts.";
   }
-}
  
 
   window.addEventListener("DOMContentLoaded", () => {
