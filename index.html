@@ -1516,7 +1516,13 @@
       ${isLocalCemetery ? `<a href="/petermans.html" style="display:block; text-align:center; font-size:0.75rem; color:#15803d; font-weight:700; text-decoration:none; background:#f0fdf4; border:1px solid #bbf7d0; padding:5px 8px; border-radius:6px;">🌷 Send Real Cemetery Flowers via Peterman's →</a>` : ""}
     `;
 
-    popupContentEl.appendChild(box);
+    popupContentEl.appendChild(box);const pLink = box.querySelector('a[href*="peterman"]');
+if (pLink) {
+  const graveInfo = rawText.split("\n").slice(0, 3).map(s => s.trim()).filter(Boolean).join(" — ");
+  pLink.href += (pLink.href.includes("?") ? "&" : "?") + "grave=" + encodeURIComponent(graveInfo);
+  pLink.onclick = () => sessionStorage.setItem("graveradar_delivery_grave", graveInfo);
+}
+
 
     const cBtn = document.getElementById(`c-btn-${uid}`);
     const fBtn = document.getElementById(`f-btn-${uid}`);
