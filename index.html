@@ -674,18 +674,20 @@ async function loadStaffGateStats() {
     const counts = {};
     rows.forEach(r => { counts[r.gate_key] = (counts[r.gate_key] || 0) + 1; });
 
-    let html = "";
-    for (const item of TRACKED_GATES) {
-      const cleanKey = `${item.cemetery}-${item.gate}`
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-");
-      const count = counts[cleanKey] || 0;
-      html += `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
-        <span>${item.label}</span>
-        <strong style="color:#38bdf8;">${count} scan${count === 1 ? "" : "s"}</strong>
-      </div>`;
+        const entries = Object.entries(counts);
+    if (entries.length === 0) {
+      box.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem;">No QR scans recorded yet.</div>';
+      return;
     }
-    box.innerHTML = html;
+
+    box.innerHTML = entries
+      .sort((a, b) => b[1] - a[1])
+      .map(([key, count]) => `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
+        <span style="text-transform:capitalize;">${key.replace(/-/g, " ")}</span>
+        <strong style="color:#38bdf8;">${count} scan${count === 1 ? "" : "s"}</strong>
+      </div>`)
+      .join("");
+
   } catch (e) {
     box.innerHTML = "Unable to load scan counts.";
   }
