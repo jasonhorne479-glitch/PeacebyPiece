@@ -1418,6 +1418,115 @@
     setTimeout(updateCarButtons, 1200);
   });
 </script>
+<script>
+  // === VIRTUAL CANDLE & FLOWER TRIBUTES ON HEADSTONE POPUPS ===
+  const TRIBUTE_API_BASE = "https://api." + "counterapi.dev/v1/graveradar-tributes/";
+
+  function makeTributeKey(graveLabel, type) {
+    const clean = (graveLabel || "unknown-grave")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 50);
+    return `${clean}-${type}`;
+  }
+
+  async function fetchTributeCount(key) {
+    try {
+      const res = await fetch(TRIBUTE_API_BASE + key);
+      const data = await res.json();
+      return data.count || 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  async function leaveTribute(graveLabel, type, btnEl, countSpanId) {
+    const key = makeTributeKey(graveLabel, type);
+    const localLock = `gr_trib_${key}`;
+    if (localStorage.getItem(localLock)) {
+      btnEl.innerText = type === "candle" ? "🕯️ Lit!" : "💐 Left!";
+      return;
+    }
+
+    localStorage.setItem(localLock, "1");
+    btnEl.disabled = true;
+    btnEl.innerText = type === "candle" ? "🕯️ Lighting..." : "💐 Placing...";
+
+    try {
+      const res = await fetch(TRIBUTE_API_BASE + key + "/up");
+      const data = await res.json();
+      const span = document.getElementById(countSpanId);
+      if (span && typeof data.count === "number") {
+        span.innerText = data.count;
+      }
+      btnEl.innerText = type === "candle" ? "🕯️ Candle Lit" : "💐 Flowers Left";
+    } catch (e) {
+      btnEl.innerText = type === "candle" ? "🕯️ Candle Lit" : "💐 Flowers Left";
+    }
+  }
+
+  function injectTributeWidget(popupContentEl) {
+    if (!popupContentEl || popupContentEl.querySelector(".gr-tribute-box")) return;
+
+    const rawText = (popupContentEl.innerText || "").trim();
+    const firstLine = rawText.split("\n")[0].trim();
+    if (!firstLine || firstLine.includes("Parked Car")) return;
+
+    const candleKey = makeTributeKey(firstLine, "candle");
+    const flowerKey = makeTributeKey(firstLine, "flower");
+    const uid = Math.random().toString(36).slice(2, 8);
+    const candleSpanId = `c-cnt-${uid}`;
+    const flowerSpanId = `f-cnt-${uid}`;
+
+    const alreadyCandle = !!localStorage.getItem(`gr_trib_${candleKey}`);
+    const alreadyFlower = !!localStorage.getItem(`gr_trib_${flowerKey}`);
+
+    const bannerEl = document.getElementById("localSponsorBanner");
+    const isLocalCemetery = bannerEl && bannerEl.style.display !== "none";
+
+    const box = document.createElement("div");
+    box.className = "gr-tribute-box";
+    box.style.cssText = "margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.25); font-family: inherit;";
+
+    box.innerHTML = `
+      <div style="display: flex; gap: 6px; margin-bottom: 6px;">
+        <button type="button" id="c-btn-${uid}" style="flex:1; background:#1e293b; color:#fef08a; border:1px solid #475569; border-radius:6px; padding:6px 8px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+          ${alreadyCandle ? "🕯️ Candle Lit" : "🕯️ Light Candle"} (<span id="${candleSpanId}">...</span>)
+        </button>
+        <button type="button" id="f-btn-${uid}" style="flex:1; background:#1e293b; color:#fbcfe8; border:1px solid #475569; border-radius:6px; padding:6px 8px; font-size:0.78rem; font-weight:600; cursor:pointer;">
+          ${alreadyFlower ? "💐 Flowers Left" : "💐 Leave Flowers"} (<span id="${flowerSpanId}">...</span>)
+        </button>
+      </div>
+      ${isLocalCemetery ? `<a href="/petermans.html" style="display:block; text-align:center; font-size:0.75rem; color:#15803d; font-weight:700; text-decoration:none; background:#f0fdf4; border:1px solid #bbf7d0; padding:5px 8px; border-radius:6px;">🌷 Send Real Cemetery Flowers via Peterman's →</a>` : ""}
+    `;
+
+    popupContentEl.appendChild(box);
+
+    const cBtn = document.getElementById(`c-btn-${uid}`);
+    const fBtn = document.getElementById(`f-btn-${uid}`);
+    if (cBtn) cBtn.onclick = () => leaveTribute(firstLine, "candle", cBtn, candleSpanId);
+    if (fBtn) fBtn.onclick = () => leaveTribute(firstLine, "flower", fBtn, flowerSpanId);
+
+    fetchTributeCount(candleKey).then(cnt => {
+      const el = document.getElementById(candleSpanId);
+      if (el) el.innerText = cnt;
+    });
+    fetchTributeCount(flowerKey).then(cnt => {
+      const el = document.getElementById(flowerSpanId);
+      if (el) el.innerText = cnt;
+    });
+  }
+
+  const tributeObserver = new MutationObserver(() => {
+    const popupEl = document.querySelector(".leaflet-popup-content");
+    if (popupEl) injectTributeWidget(popupEl);
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    tributeObserver.observe(document.body, { childList: true, subtree: true });
+  });
+</script>
 
 </body>
 </html>
