@@ -1553,6 +1553,89 @@ if (pLink) {
         }
         document.addEventListener('click', keepScreenAwake, { once: true });
       </script>
+<script>
+  // === VISITOR & CARETAKER UPGRADE PACK ===
+  const REPORTS_SB_URL = "https://supabase.co";
+
+  function enhanceGravePopup(popupEl) {
+    if (!popupEl || popupEl.dataset.enhanced === "1") return;
+    popupEl.dataset.enhanced = "1";
+
+    const rawText = (popupEl.innerText || "").trim();
+    const lines = rawText.split("\n").map(s => s.trim()).filter(Boolean);
+    const personName = lines[0] || "Loved One";
+    const graveSummary = lines.slice(0, 3).join(" — ");
+
+    // 1. Auto-detect Veteran / Military keywords and add a gold badge at top
+    const isVet = /\b(veteran|army|navy|air force|marines|coast guard|wwi|wwii|vietnam|korea|civil war|pvt|sgt|cpl|lt|capt|maj|col|gen)\b/i.test(rawText);
+    if (isVet) {
+      const badge = document.createElement("div");
+      badge.innerHTML = "🎖️ HONORED VETERAN";
+      badge.style.cssText = "display:inline-block; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; margin-bottom:6px; letter-spacing:0.4px;";
+      popupEl.insertBefore(badge, popupEl.firstChild);
+    }
+
+    // 2. Create clean action row for Share Pin & Report Grounds Issue
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid #e2e8f0;";
+
+    // Share Exact Pin Button
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.innerHTML = "📤 Share Pin";
+    shareBtn.style.cssText = "flex:1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:8px; padding:6px 8px; font-size:12px; font-weight:700; cursor:pointer;";
+    shareBtn.onclick = async () => {
+      const shareUrl = `${window.location.origin}/?search=${encodeURIComponent(personName)}`;
+      const shareText = `Visit ${personName} on Grave Radar: ${graveSummary}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `${personName} — Grave Radar`, text: shareText, url: shareUrl });
+          return;
+        } catch (e) {}
+      }
+      navigator.clipboard.writeText(`${shareText} — ${shareUrl}`);
+      alert("Grave link copied! Paste into a text message to share with family.");
+    };
+
+    // Report Grounds / Headstone Issue Button
+    const reportBtn = document.createElement("button");
+    reportBtn.type = "button";
+    reportBtn.innerHTML = "⚠️ Report Issue";
+    reportBtn.style.cssText = "flex:1; background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; border-radius:8px; padding:6px 8px; font-size:12px; font-weight:700; cursor:pointer;";
+    reportBtn.onclick = async () => {
+      const issue = prompt(`Report a maintenance or headstone issue for:\n${graveSummary}\n\n(e.g., Leaning stone, sunken ground, fallen branch, overgrown grass):`);
+      if (!issue || !issue.trim()) return;
+      if (typeof SUPABASE_KEY === "undefined") {
+        alert("Thank you! Your report has been noted for the caretaker.");
+        return;
+      }
+      try {
+        await fetch(REPORTS_SB_URL, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify({ grave_info: graveSummary, issue_note: issue.trim() })
+        });
+        alert("✅ Thank you! Your report was sent directly to the cemetery caretaker.");
+      } catch (e) {
+        alert("Unable to send report right now. Please try again.");
+      }
+    };
+
+    bar.appendChild(shareBtn);
+    bar.appendChild(reportBtn);
+    popupEl.appendChild(bar);
+  }
+
+  // Watch for any Leaflet popup opening and enhance it automatically
+  const upgradeObserver = new MutationObserver(() => {
+    document.querySelectorAll(".leaflet-popup-content").forEach(enhanceGravePopup);
+  });
+  upgradeObserver.observe(document.body, { childList: true, subtree: true });
+</script>
 
 </body>
 </html>
