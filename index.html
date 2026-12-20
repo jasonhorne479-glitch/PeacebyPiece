@@ -1555,7 +1555,7 @@ if (pLink) {
       </script>
 <script>
   // === VISITOR & CARETAKER UPGRADE PACK ===
-  const REPORTS_SB_URL = "https://supabase.co";
+  const REPORTS_SB_URL = SUPABASE_URL + "/rest/v1/grounds_reports";
 
   function enhanceGravePopup(popupEl) {
     if (!popupEl || popupEl.dataset.enhanced === "1") return;
