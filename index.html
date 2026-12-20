@@ -1636,6 +1636,75 @@ if (pLink) {
   });
   upgradeObserver.observe(document.body, { childList: true, subtree: true });
 </script>
+<script>
+  // === DROP 2A: LIVE CARETAKER MAINTENANCE INBOX ===
+  function mountCaretakerInbox() {
+    const gateList = document.getElementById("gateStatsList");
+    if (!gateList || document.getElementById("caretakerInboxCard")) return;
+
+    const gateCard = gateList.parentElement;
+    const inboxCard = document.createElement("div");
+    inboxCard.id = "caretakerInboxCard";
+    inboxCard.style.cssText = gateCard.style.cssText || "background:#1e293b; border:1px solid #334155; border-radius:14px; padding:16px; margin-top:16px;";
+    inboxCard.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="font-weight:700; font-size:1rem; color:#f8fafc;">⚠️ Caretaker Maintenance Inbox</div>
+        <button type="button" onclick="loadCaretakerInbox()" style="background:#f8fafc; color:#0f172a; border:none; border-radius:8px; padding:5px 12px; font-size:0.8rem; font-weight:700; cursor:pointer;">Refresh</button>
+      </div>
+      <div id="caretakerInboxList" style="font-size:0.88rem; color:#cbd5e1;">Loading maintenance alerts...</div>
+    `;
+
+    gateCard.insertAdjacentElement("afterend", inboxCard);
+    loadCaretakerInbox();
+  }
+
+  async function loadCaretakerInbox() {
+    const box = document.getElementById("caretakerInboxList");
+    if (!box || typeof SUPABASE_URL === "undefined" || typeof SUPABASE_KEY === "undefined") return;
+    box.innerHTML = "Checking for visitor reports...";
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/grounds_reports?select=*&order=created_at.desc`, {
+        headers: { "apikey": SUPABASE_KEY }
+      });
+      const rows = res.ok ? await res.json() : [];
+
+      if (rows.length === 0) {
+        box.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem;">✅ No open grounds or headstone issues reported.</div>';
+        return;
+      }
+
+      box.innerHTML = rows.map(r => {
+        const dateStr = r.created_at ? new Date(r.created_at).toLocaleDateString() : "";
+        return `<div style="background:rgba(15,23,42,0.65); border:1px solid #475569; border-radius:10px; padding:10px; margin-bottom:8px;">
+          <div style="font-weight:700; color:#fbbf24; font-size:0.85rem;">📍 ${r.grave_info || "Unknown Plot"}</div>
+          <div style="color:#f1f5f9; margin:4px 0 8px;">${r.issue_note || ""}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.75rem; color:#94a3b8;">${dateStr}</span>
+            <button type="button" onclick="resolveGroundsReport(${r.id})" style="background:#16a34a; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:0.78px; font-weight:700; cursor:pointer;">✓ Mark Resolved</button>
+          </div>
+        </div>`;
+      }).join("");
+    } catch (e) {
+      box.innerHTML = "Unable to load maintenance reports.";
+    }
+  }
+
+  async function resolveGroundsReport(reportId) {
+    if (!confirm("Mark this grounds report as resolved and clear it from the inbox?")) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/grounds_reports?id=eq.${reportId}`, {
+        method: "DELETE",
+        headers: { "apikey": SUPABASE_KEY }
+      });
+      loadCaretakerInbox();
+    } catch (e) {
+      alert("Could not clear report right now.");
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => setTimeout(mountCaretakerInbox, 900));
+</script>
 
 </body>
 </html>
