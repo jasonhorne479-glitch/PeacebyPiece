@@ -1705,6 +1705,101 @@ if (pLink) {
 
   window.addEventListener("DOMContentLoaded", () => setTimeout(mountCaretakerInbox, 900));
 </script>
+<script>
+  // === DROP 2B: BULK CSV CEMETERY IMPORTER ===
+  function mountCsvImporter() {
+    const anchor = document.getElementById("caretakerInboxCard") || document.getElementById("gateStatsList")?.parentElement;
+    if (!anchor || document.getElementById("csvImporterCard")) return;
+
+    const card = document.createElement("div");
+    card.id = "csvImporterCard";
+    card.style.cssText = anchor.style.cssText || "background:#1e293b; border:1px solid #334155; border-radius:14px; padding:16px; margin-top:16px;";
+    card.innerHTML = `
+      <div style="font-weight:700; font-size:1rem; color:#f8fafc; margin-bottom:4px;">📂 Bulk Import Cemetery CSV</div>
+      <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:10px;">
+        Upload a CSV with headers: <code style="color:#38bdf8;">name, cemetery, section, plot, lat, lng, notes</code>
+      </div>
+      <input type="file" id="grCsvFileInput" accept=".csv" style="display:block; width:100%; margin-bottom:10px; font-size:0.85rem; color:#cbd5e1;" />
+      <button type="button" onclick="processGraveCsvUpload()" style="width:100%; background:#0284c7; color:#fff; border:none; border-radius:10px; padding:10px; font-weight:700; font-size:0.9rem; cursor:pointer;">
+        ⬆️ Upload CSV to Database
+      </button>
+      <div id="grCsvStatus" style="margin-top:8px; font-size:0.82rem; color:#38bdf8;"></div>
+    `;
+
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  async function processGraveCsvUpload() {
+    const fileInput = document.getElementById("grCsvFileInput");
+    const statusEl = document.getElementById("grCsvStatus");
+    if (!fileInput || !fileInput.files.length) {
+      alert("Please select a .csv file first.");
+      return;
+    }
+    if (typeof SUPABASE_URL === "undefined" || typeof SUPABASE_KEY === "undefined") {
+      alert("Database connection not ready. Refresh and try again.");
+      return;
+    }
+
+    statusEl.innerText = "Reading CSV file...";
+    const text = await fileInput.files[0].text();
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) {
+      statusEl.innerText = "CSV file needs a header row and at least one grave row.";
+      return;
+    }
+
+    const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/^"|"$/g, ""));
+    const records = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+      const row = {};
+      headers.forEach((h, idx) => { row[h] = cols[idx] || ""; });
+      if (!row.name) continue;
+
+      records.push({
+        name: row.name,
+        cemetery: row.cemetery || "Alto-Reste Park",
+        section: row.section || "-",
+        plot: row.plot || row.lot || "-",
+        lat: parseFloat(row.lat || row.latitude) || null,
+        lng: parseFloat(row.lng || row.longitude) || null,
+        notes: row.notes || row.veteran || ""
+      });
+    }
+
+    if (records.length === 0) {
+      statusEl.innerText = "No valid rows found (make sure a 'name' column exists).";
+      return;
+    }
+
+    statusEl.innerText = `Uploading ${records.length} graves to Supabase...`;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/graves`, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify(records)
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      statusEl.innerText = `✅ Successfully imported ${records.length} graves! Refreshing map...`;
+      if (typeof loadGraves === "function") loadGraves();
+    } catch (e) {
+      statusEl.innerText = "❌ Import error—check that CSV column names match your graves table.";
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => setTimeout(mountCsvImporter, 1200));
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
 
 </body>
 </html>
