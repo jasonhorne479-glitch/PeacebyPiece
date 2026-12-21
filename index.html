@@ -2019,8 +2019,14 @@ if (pLink) {
 
     function addFlagButton(popupEl) {
       if (!popupEl || popupEl.dataset.flagAdded === "1") return;
-      const rawText = (popupEl.innerText || "").trim();
-      if (!VET_RE.test(rawText)) return;
+    const rawText = (popupEl.innerText || "").trim();
+    const dbMatch = (typeof graves !== "undefined" && Array.isArray(graves))
+      ? graves.find(g => g.name && rawText.toLowerCase().includes(g.name.trim().toLowerCase()))
+      : null;
+    const fullRecordText = `${rawText} ${dbMatch ? (dbMatch.notes || "") : ""}`;
+    if (!VET_RE.test(fullRecordText)) return;
+
+
       popupEl.dataset.flagAdded = "1";
 
       const personName = (rawText.split("\n").map(s => s.trim()).filter(Boolean)[0] || "Veteran")
