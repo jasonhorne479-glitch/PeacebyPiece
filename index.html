@@ -2017,20 +2017,28 @@ if (pLink) {
   (function setupVeteranFlagTribute() {
     const VET_RE = /\b(veteran|army|navy|air force|marines|coast guard|wwi|wwii|vietnam|korea|civil war|pvt|sgt|cpl|lt|capt|maj|col|gen)\b/i;
 
-    function addFlagButton(popupEl) {
+        async function addFlagButton(popupEl) {
       if (!popupEl || popupEl.dataset.flagAdded === "1") return;
-    const rawText = (popupEl.innerText || "").trim();
-    const dbMatch = (typeof graves !== "undefined" && Array.isArray(graves))
-      ? graves.find(g => g.name && rawText.toLowerCase().includes(g.name.trim().toLowerCase()))
-      : null;
-    const fullRecordText = `${rawText} ${dbMatch ? (dbMatch.notes || "") : ""}`;
-    if (!VET_RE.test(fullRecordText)) return;
-
-
       popupEl.dataset.flagAdded = "1";
 
-      const personName = (rawText.split("\n").map(s => s.trim()).filter(Boolean)[0] || "Veteran")
-        .replace("🎖️ HONORED VETERAN", "").trim() || "Veteran";
+      const rawText = (popupEl.innerText || "").trim();
+      const personName = (rawText.split("\n").map(s => s.trim()).filter(Boolean)[0] || "")
+        .replace("🎖️ HONORED VETERAN", "").trim();
+      if (!personName) return;
+
+      let notesText = "";
+      if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/graves?select=notes&name=eq.${encodeURIComponent(personName)}&limit=1`, {
+            headers: { "apikey": SUPABASE_KEY }
+          });
+          const rows = res.ok ? await res.json() : [];
+          if (rows[0] && rows[0].notes) notesText = rows[0].notes;
+        } catch (e) {}
+      }
+
+      if (!VET_RE.test(`${rawText} ${notesText}`)) return;
+
       const flagKey = `vet-flag-${personName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
       // Read local count + fetch live count from Supabase qr_scans if available
