@@ -1825,6 +1825,57 @@ if (pLink) {
     }, true);
   })();
 </script>
+<script>
+  // === RELIABLE RADAR STOP & RESET FIX ===
+  (function fixRadarStopButton() {
+    const activeWatchers = [];
+    const origWatch = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+    navigator.geolocation.watchPosition = function (...args) {
+      const id = origWatch(...args);
+      activeWatchers.push(id);
+      return id;
+    };
+
+    function forceStopAllRadar() {
+      // Clear every active GPS watch loop
+      while (activeWatchers.length > 0) {
+        navigator.geolocation.clearWatch(activeWatchers.pop());
+      }
+      if (typeof radarWatchId !== "undefined" && radarWatchId !== null) {
+        navigator.geolocation.clearWatch(radarWatchId);
+        radarWatchId = null;
+      }
+      // Remove radar line and target circle from Leaflet map
+      const m = typeof getLeafletMap === "function" ? getLeafletMap() : (typeof map !== "undefined" ? map : null);
+      if (m) {
+        if (typeof radarLine !== "undefined" && radarLine) { m.removeLayer(radarLine); radarLine = null; }
+        if (typeof radarTarget !== "undefined" && radarTarget) { m.removeLayer(radarTarget); radarTarget = null; }
+      }
+      if (typeof radarTargetLatLng !== "undefined") radarTargetLatLng = null;
+      // Hide any walking HUD banner
+      ["walkingHud", "radarHud", "navBanner"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+    }
+
+    // Intercept any click on a Stop button or new Walk button
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const label = (btn.innerText || "").trim().toLowerCase();
+
+      if (label.includes("stop")) {
+        forceStopAllRadar();
+      } else if (label.includes("walk")) {
+        // Cleanly reset any previous target right before starting the new one
+        while (activeWatchers.length > 0) {
+          navigator.geolocation.clearWatch(activeWatchers.pop());
+        }
+      }
+    }, true);
+  })();
+</script>
 
 </body>
 </html>
