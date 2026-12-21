@@ -1881,6 +1881,115 @@ if (pLink) {
   }, true);
 })();
 </script>
+<script>
+  // === FINAL POLISH PACK: SHARED PIN ZOOM + SATELLITE TOGGLE + VETERANS FILTER ===
+  (function setupFinalPolish() {
+    const VET_REGEX = /\b(veteran|army|navy|air force|marines|coast guard|wwi|wwii|vietnam|korea|civil war|pvt|sgt|cpl|lt|capt|maj|col|gen)\b/i;
+
+    function getMapInstance() {
+      if (typeof getLeafletMap === "function") return getLeafletMap();
+      if (typeof map !== "undefined" && map && typeof map.addLayer === "function") return map;
+      return null;
+    }
+
+    // 1. SATELLITE / STREET MAP TOGGLE BUTTON
+    function mountSatelliteToggle() {
+      const mapEl = document.getElementById("map");
+      if (!mapEl || document.getElementById("grSatToggleBtn")) return;
+
+      const satLayer = L.tileLayer(
+        "https://arcgisonline.com{z}/{y}/{x}",
+        { maxZoom: 20, attribution: "Esri Satellite" }
+      );
+      let isSat = false;
+
+      const btn = document.createElement("button");
+      btn.id = "grSatToggleBtn";
+      btn.type = "button";
+      btn.innerHTML = "🛰️ Satellite";
+      btn.style.cssText = "position:absolute; top:10px; right:10px; z-index:1000; background:#0f172a; color:#f8fafc; border:1px solid #38bdf8; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,0.4); cursor:pointer;";
+
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const m = getMapInstance();
+        if (!m) return;
+        if (!isSat) {
+          satLayer.addTo(m);
+          btn.innerHTML = "🗺️ Street Map";
+          btn.style.background = "#0284c7";
+        } else {
+          m.removeLayer(satLayer);
+          btn.innerHTML = "🛰️ Satellite";
+          btn.style.background = "#0f172a";
+        }
+        isSat = !isSat;
+      };
+
+      if (getComputedStyle(mapEl).position === "static") mapEl.style.position = "relative";
+      mapEl.appendChild(btn);
+    }
+
+    // 2. "VETERANS ONLY" FILTER PILL NEXT TO SEARCH BAR
+    function mountVeteransFilter() {
+      const searchInput = document.querySelector('input[placeholder*="Smith"], input[id*="search" i]');
+      if (!searchInput || document.getElementById("grVetFilterBtn")) return;
+
+      let vetOnly = false;
+      const vetBtn = document.createElement("button");
+      vetBtn.id = "grVetFilterBtn";
+      vetBtn.type = "button";
+      vetBtn.innerHTML = "🎖️ Veterans Only";
+      vetBtn.style.cssText = "margin-top:8px; width:100%; background:#1e293b; color:#fbbf24; border:1px solid #f59e0b; border-radius:8px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer;";
+
+      vetBtn.onclick = () => {
+        vetOnly = !vetOnly;
+        vetBtn.style.background = vetOnly ? "#f59e0b" : "#1e293b";
+        vetBtn.style.color = vetOnly ? "#0f172a" : "#fbbf24";
+        vetBtn.innerHTML = vetOnly ? "🎖️ Showing Veterans Only (Tap for All)" : "🎖️ Veterans Only";
+
+        // Filter visible grave cards
+        document.querySelectorAll("#graveList > div, .grave-card").forEach(card => {
+          const match = VET_REGEX.test(card.innerText || "");
+          card.style.display = (!vetOnly || match) ? "" : "none";
+        });
+      };
+
+      searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
+    }
+
+    // 3. AUTO-ZOOM & OPEN POPUP ON SHARED PIN LINKS (?search=...)
+    function handleSharedPinUrl() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const targetName = (urlParams.get("search") || "").trim().toLowerCase();
+      if (!targetName || typeof graves === "undefined" || !Array.isArray(graves)) return;
+
+      const match = graves.find(g => (g.name || "").toLowerCase().includes(targetName));
+      if (!match || !match.lat || !match.lng) return;
+
+      const m = getMapInstance();
+      if (m) {
+        m.setView([match.lat, match.lng], 19);
+        // Open matching Leaflet marker popup if already plotted
+        m.eachLayer(layer => {
+          if (layer.getLatLng && layer.openPopup) {
+            const ll = layer.getLatLng();
+            if (Math.abs(ll.lat - match.lat) < 0.00005 && Math.abs(ll.lng - match.lng) < 0.00005) {
+              layer.openPopup();
+            }
+          }
+        });
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        mountSatelliteToggle();
+        mountVeteransFilter();
+        handleSharedPinUrl();
+      }, 1200);
+    });
+  })();
+</script>
 
 
 </body>
