@@ -1909,10 +1909,10 @@ if (pLink) {
       if (!mapEl || document.getElementById("grSatToggleBtn")) return;
 
       const satLayer = L.tileLayer(
-              "https://" + "arcgisonline.com" + "/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+              "https://" + "server.arcgisonline.com" + "/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
 
 
-        { maxZoom: 20, attribution: "Esri Satellite" }
+        { maxZoom: 20, zIndex: 500, attribution: "Esri Satellite" }
       );
       let isSat = false;
 
