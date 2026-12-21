@@ -1898,7 +1898,9 @@ if (pLink) {
       if (!mapEl || document.getElementById("grSatToggleBtn")) return;
 
       const satLayer = L.tileLayer(
-        "https://arcgisonline.com{z}/{y}/{x}",
+              "https://" + "arcgisonline.com" + "/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+
+
         { maxZoom: 20, attribution: "Esri Satellite" }
       );
       let isSat = false;
@@ -1914,7 +1916,8 @@ if (pLink) {
         const m = getMapInstance();
         if (!m) return;
         if (!isSat) {
-          satLayer.addTo(m);
+          satLayer.addTo(m);satLayer.bringToFront();
+
           btn.innerHTML = "🗺️ Street Map";
           btn.style.background = "#0284c7";
         } else {
