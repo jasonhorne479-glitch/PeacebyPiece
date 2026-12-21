@@ -1864,25 +1864,24 @@ if (pLink) {
       const btn = e.target.closest("button");
       if (!btn) return;
       const label = (btn.innerText || "").trim().toLowerCase();
-
-      if (label.includes("stop")) {
-        forceStopAllRadar();    if (label.includes("stop")) {
+          if (label.includes("stop")) {
       forceStopAllRadar();
       const radarBox = btn.closest("div")?.parentElement;
       if (radarBox && radarBox.innerText.includes("WALKING RADAR")) {
         radarBox.style.display = "none";
       }
     } else if (label.includes("walk")) {
+      const closeBtn = document.querySelector(".leaflet-popup-close-button");
+      if (closeBtn) closeBtn.click();
 
-      } else if (label.includes("walk")) {
-        // Cleanly reset any previous target right before starting the new one
-        while (activeWatchers.length > 0) {
-          navigator.geolocation.clearWatch(activeWatchers.pop());
-        }
+      while (activeWatchers.length > 0) {
+        navigator.geolocation.clearWatch(activeWatchers.pop());
       }
-    }, true);
-  })();
+    }
+  }, true);
+})();
 </script>
+
 
 </body>
 </html>
