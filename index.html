@@ -1887,10 +1887,21 @@ if (pLink) {
     const VET_REGEX = /\b(veteran|army|navy|air force|marines|coast guard|wwi|wwii|vietnam|korea|civil war|pvt|sgt|cpl|lt|capt|maj|col|gen)\b/i;
 
     function getMapInstance() {
-      if (typeof getLeafletMap === "function") return getLeafletMap();
-      if (typeof map !== "undefined" && map && typeof map.addLayer === "function") return map;
-      return null;
+    if (typeof map !== "undefined" && map && typeof map.addLayer === "function") return map;
+    const el = document.getElementById("map");
+    if (el) {
+      for (const k of Object.keys(el)) {
+        if (el[k] && typeof el[k].addLayer === "function") return el[k];
+      }
     }
+    for (const k of Object.getOwnPropertyNames(window)) {
+      try {
+        if (window[k] && typeof window[k].addLayer === "function" && window[k]._container) return window[k];
+      } catch (e) {}
+    }
+    return null;
+  }
+
 
     // 1. SATELLITE / STREET MAP TOGGLE BUTTON
     function mountSatelliteToggle() {
