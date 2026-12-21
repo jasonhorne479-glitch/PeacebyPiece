@@ -2012,6 +2012,80 @@ if (pLink) {
     });
   })();
 </script>
+<script>
+  // === VETERAN AMERICAN FLAG TRIBUTE BUTTON ===
+  (function setupVeteranFlagTribute() {
+    const VET_RE = /\b(veteran|army|navy|air force|marines|coast guard|wwi|wwii|vietnam|korea|civil war|pvt|sgt|cpl|lt|capt|maj|col|gen)\b/i;
+
+    function addFlagButton(popupEl) {
+      if (!popupEl || popupEl.dataset.flagAdded === "1") return;
+      const rawText = (popupEl.innerText || "").trim();
+      if (!VET_RE.test(rawText)) return;
+      popupEl.dataset.flagAdded = "1";
+
+      const personName = (rawText.split("\n").map(s => s.trim()).filter(Boolean)[0] || "Veteran")
+        .replace("🎖️ HONORED VETERAN", "").trim() || "Veteran";
+      const flagKey = `vet-flag-${personName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+      // Read local count + fetch live count from Supabase qr_scans if available
+      let count = parseInt(localStorage.getItem(flagKey) || "0", 10);
+
+      const flagRow = document.createElement("div");
+      flagRow.style.cssText = "margin-top:8px;";
+
+      const flagBtn = document.createElement("button");
+      flagBtn.type = "button";
+      flagBtn.innerHTML = `🇺🇸 Place Flag (${count})`;
+      flagBtn.style.cssText = "width:100%; background:#1e3a8a; color:#ffffff; border:1px solid #60a5fa; border-radius:8px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer;";
+
+      // Sync live count from Supabase if connected
+      if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+        fetch(`${SUPABASE_URL}/rest/v1/qr_scans?select=id&gate_key=eq.${encodeURIComponent(flagKey)}`, {
+          headers: { "apikey": SUPABASE_KEY }
+        })
+          .then(r => r.ok ? r.json() : [])
+          .then(rows => {
+            if (Array.isArray(rows) && rows.length > count) {
+              count = rows.length;
+              localStorage.setItem(flagKey, String(count));
+              flagBtn.innerHTML = `🇺🇸 Place Flag (${count})`;
+            }
+          })
+          .catch(() => {});
+      }
+
+      flagBtn.onclick = async () => {
+        count += 1;
+        localStorage.setItem(flagKey, String(count));
+        flagBtn.innerHTML = `🇺🇸 Flag Placed! (${count} Placed)`;
+        flagBtn.style.background = "#15803d";
+        flagBtn.style.borderColor = "#86efac";
+
+        if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+          try {
+            await fetch(`${SUPABASE_URL}/rest/v1/qr_scans`, {
+              method: "POST",
+              headers: {
+                "apikey": SUPABASE_KEY,
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal"
+              },
+              body: JSON.stringify({ gate_key: flagKey })
+            });
+          } catch (e) {}
+        }
+      };
+
+      flagRow.appendChild(flagBtn);
+      popupEl.appendChild(flagRow);
+    }
+
+    const flagObserver = new MutationObserver(() => {
+      document.querySelectorAll(".leaflet-popup-content").forEach(addFlagButton);
+    });
+    flagObserver.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
 
 
 </body>
