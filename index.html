@@ -1866,7 +1866,14 @@ if (pLink) {
       const label = (btn.innerText || "").trim().toLowerCase();
 
       if (label.includes("stop")) {
-        forceStopAllRadar();
+        forceStopAllRadar();    if (label.includes("stop")) {
+      forceStopAllRadar();
+      const radarBox = btn.closest("div")?.parentElement;
+      if (radarBox && radarBox.innerText.includes("WALKING RADAR")) {
+        radarBox.style.display = "none";
+      }
+    } else if (label.includes("walk")) {
+
       } else if (label.includes("walk")) {
         // Cleanly reset any previous target right before starting the new one
         while (activeWatchers.length > 0) {
