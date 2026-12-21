@@ -1976,7 +1976,9 @@ if (pLink) {
         const isVet = VET_REGEX.test(cardText) || vetNames.some(vName => cardText.includes(vName));
         card.style.display = (!vetOnly || isVet) ? "" : "none";
       });
-    };
+    };    searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
+  }
+
 
     searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
   }
