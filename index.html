@@ -1977,11 +1977,9 @@ if (pLink) {
         card.style.display = (!vetOnly || isVet) ? "" : "none";
       });
     };    searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
-  }
+    }
+  function handleSharedPinUrl() {
 
-
-    searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
-  }
 
       const urlParams = new URLSearchParams(window.location.search);
       const targetName = (urlParams.get("search") || "").trim().toLowerCase();
