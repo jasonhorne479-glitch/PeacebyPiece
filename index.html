@@ -1800,6 +1800,31 @@ if (pLink) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 </script>
+<script>
+  // === HEADSTONE PHOTO LIGHTBOX ZOOM ===
+  (function setupPhotoLightbox() {
+    const overlay = document.createElement("div");
+    overlay.id = "grPhotoLightbox";
+    overlay.style.cssText = "display:none; position:fixed; inset:0; z-index:99999; background:rgba(2,6,23,0.92); align-items:center; justify-content:center; flex-direction:column; padding:16px; cursor:zoom-out;";
+    overlay.innerHTML = `
+      <img id="grLightboxImg" src="" alt="Headstone Photo" style="max-width:95vw; max-height:80vh; border-radius:12px; box-shadow:0 12px 40px rgba(0,0,0,0.6); border:2px solid #334155; object-fit:contain;" />
+      <div style="color:#cbd5e1; font-size:0.85rem; margin-top:12px; font-weight:600;">Tap anywhere to close</div>
+    `;
+    overlay.onclick = () => { overlay.style.display = "none"; };
+    document.body.appendChild(overlay);
+
+    document.addEventListener("click", (e) => {
+      const img = e.target.closest("img");
+      if (!img || img.id === "grLightboxImg") return;
+      // Ignore tiny UI icons or top header logo
+      if (img.closest("header") || img.closest(".leaflet-control") || img.width < 36) return;
+
+      e.stopPropagation();
+      document.getElementById("grLightboxImg").src = img.src;
+      overlay.style.display = "flex";
+    }, true);
+  })();
+</script>
 
 </body>
 </html>
