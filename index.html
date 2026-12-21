@@ -1944,35 +1944,43 @@ if (pLink) {
     }
 
     // 2. "VETERANS ONLY" FILTER PILL NEXT TO SEARCH BAR
-    function mountVeteransFilter() {
-      const searchInput = document.querySelector('input[placeholder*="Smith"], input[id*="search" i]');
-      if (!searchInput || document.getElementById("grVetFilterBtn")) return;
+      function mountVeteransFilter() {
+    const searchInput = document.querySelector('input[placeholder*="Smith"], input[id*="search" i]');
+    if (!searchInput || document.getElementById("grVetFilterBtn")) return;
 
-      let vetOnly = false;
-      const vetBtn = document.createElement("button");
-      vetBtn.id = "grVetFilterBtn";
-      vetBtn.type = "button";
-      vetBtn.innerHTML = "🎖️ Veterans Only";
-      vetBtn.style.cssText = "margin-top:8px; width:100%; background:#1e293b; color:#fbbf24; border:1px solid #f59e0b; border-radius:8px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer;";
+    let vetOnly = false;
+    const vetBtn = document.createElement("button");
+    vetBtn.id = "grVetFilterBtn";
+    vetBtn.type = "button";
+    vetBtn.innerHTML = "🎖️ Veterans Only";
+    vetBtn.style.cssText = "margin-top:8px; width:100%; background:#1e293b; color:#fbbf24; border:1px solid #f59e0b; border-radius:8px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer;";
 
-      vetBtn.onclick = () => {
-        vetOnly = !vetOnly;
-        vetBtn.style.background = vetOnly ? "#f59e0b" : "#1e293b";
-        vetBtn.style.color = vetOnly ? "#0f172a" : "#fbbf24";
-        vetBtn.innerHTML = vetOnly ? "🎖️ Showing Veterans Only (Tap for All)" : "🎖️ Veterans Only";
+    vetBtn.onclick = () => {
+      vetOnly = !vetOnly;
+      vetBtn.style.background = vetOnly ? "#f59e0b" : "#1e293b";
+      vetBtn.style.color = vetOnly ? "#0f172a" : "#fbbf24";
+      vetBtn.innerHTML = vetOnly ? "🎖️ Showing Veterans Only (Tap for All)" : "🎖️ Veterans Only";
 
-        // Filter visible grave cards
-        document.querySelectorAll("#graveList > div, .grave-card").forEach(card => {
-          const match = VET_REGEX.test(card.innerText || "");
-          card.style.display = (!vetOnly || match) ? "" : "none";
-        });
-      };
+      const vetNames = (typeof graves !== "undefined" && Array.isArray(graves))
+        ? graves
+            .filter(g => VET_REGEX.test(`${g.name || ""} ${g.notes || ""}`))
+            .map(g => (g.name || "").trim().toLowerCase())
+            .filter(Boolean)
+        : [];
 
-      searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
-    }
+      const listContainer = document.getElementById("graveList") || document.querySelector('[id*="list" i]');
+      const cards = listContainer ? Array.from(listContainer.children) : Array.from(document.querySelectorAll(".grave-card"));
 
-    // 3. AUTO-ZOOM & OPEN POPUP ON SHARED PIN LINKS (?search=...)
-    function handleSharedPinUrl() {
+      cards.forEach(card => {
+        const cardText = (card.innerText || "").toLowerCase();
+        const isVet = VET_REGEX.test(cardText) || vetNames.some(vName => cardText.includes(vName));
+        card.style.display = (!vetOnly || isVet) ? "" : "none";
+      });
+    };
+
+    searchInput.parentElement.insertAdjacentElement("afterend", vetBtn);
+  }
+
       const urlParams = new URLSearchParams(window.location.search);
       const targetName = (urlParams.get("search") || "").trim().toLowerCase();
       if (!targetName || typeof graves === "undefined" || !Array.isArray(graves)) return;
