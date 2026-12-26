@@ -2100,6 +2100,67 @@ if (pLink) {
     flagObserver.observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+<script>
+  // === STAFF PORTAL: MISSING GPS / NEEDS PHOTO FIELD CHECKLIST ===
+  (function setupMissingGpsFilter() {
+    function mountFieldChecklistBtn() {
+      const anchor = document.getElementById("csvImporterCard") || document.getElementById("caretakerInboxCard");
+      if (!anchor || document.getElementById("grMissingGpsBtn")) return;
+
+      let filterActive = false;
+      const btn = document.createElement("button");
+      btn.id = "grMissingGpsBtn";
+      btn.type = "button";
+      btn.innerHTML = "📍 Filter: Missing GPS / Needs Photo";
+      btn.style.cssText = "margin-top:12px; width:100%; background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; border-radius:10px; padding:10px; font-weight:700; font-size:0.9rem; cursor:pointer;";
+
+      btn.onclick = async () => {
+        filterActive = !filterActive;
+        btn.style.background = filterActive ? "#0284c7" : "#1e293b";
+        btn.style.color = "#ffffff";
+
+        const listContainer = document.getElementById("graveList") || document.querySelector('[id*="list" i]');
+        const cards = listContainer ? Array.from(listContainer.children) : Array.from(document.querySelectorAll(".grave-card"));
+
+        if (!filterActive) {
+          cards.forEach(c => { c.style.display = ""; });
+          btn.innerHTML = "📍 Filter: Missing GPS / Needs Photo";
+          return;
+        }
+
+        btn.innerHTML = "⏳ Checking unmapped records...";
+        let unmappedNames = [];
+        if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+          try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/graves?select=name,lat,lng,photo_url`, {
+              headers: { "apikey": SUPABASE_KEY }
+            });
+            const rows = res.ok ? await res.json() : [];
+            unmappedNames = rows
+              .filter(r => !r.lat || !r.lng || !r.photo_url)
+              .map(r => (r.name || "").trim().toLowerCase())
+              .filter(Boolean);
+          } catch (e) {}
+        }
+
+        let shownCount = 0;
+        cards.forEach(card => {
+          const text = (card.innerText || "").toLowerCase();
+          const hasImg = !!card.querySelector("img[src^='http'], img[src^='data:']");
+          const isMissing = !hasImg || unmappedNames.some(n => text.includes(n));
+          card.style.display = isMissing ? "" : "none";
+          if (isMissing) shownCount++;
+        });
+
+        btn.innerHTML = `📍 Showing Needs GPS/Photo (${shownCount}) — Tap for All`;
+      };
+
+      anchor.insertAdjacentElement("afterend", btn);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => setTimeout(mountFieldChecklistBtn, 1400));
+  })();
+</script>
 
 
 </body>
